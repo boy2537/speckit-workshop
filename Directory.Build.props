@@ -1,0 +1,40 @@
+<Project>
+  <PropertyGroup>
+    <!-- Language version -->
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+
+    <!-- Build output -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <WarningLevel>4</WarningLevel>
+
+    <!-- Roslyn analyzer configuration -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+
+    <!-- Assembly info defaults -->
+    <Company>TaskBoard</Company>
+    <Product>TaskBoard</Product>
+    <AssemblyVersion>0.1.0</AssemblyVersion>
+    <FileVersion>0.1.0</FileVersion>
+    <InformationalVersion>0.1.0+$(GitCommitHash)</InformationalVersion>
+  </PropertyGroup>
+
+  <!-- Analyzer severity levels -->
+  <PropertyGroup>
+    <!-- Code style rules -->
+    <AnalysisLevelStyle>latest</AnalysisLevelStyle>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <AnalysisLevelPerformance>latest</AnalysisLevelPerformance>
+    <AnalysisLevelSecurity>latest</AnalysisLevelSecurity>
+
+    <!-- Treat analyzer warnings as errors -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- Diagnostic suppression patterns -->
+  <PropertyGroup>
+    <!-- Allow async void for event handlers only -->
+    <NoWarn>$(NoWarn);CS4014</NoWarn>
+  </PropertyGroup>
+</Project>
