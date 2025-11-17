@@ -34,6 +34,46 @@ public class TaskService
   }
 
   /// <summary>
+  /// Gets tasks for a project with filtering and pagination.
+  /// </summary>
+  public async Task<(IEnumerable<Task> Items, int Total)> ListWithFilterAsync(
+    Guid projectId,
+    string? search = null,
+    TaskStatus? status = null,
+    int pageNumber = 1,
+    int pageSize = 10,
+    CancellationToken cancellationToken = default)
+  {
+    var query = _context.Tasks
+      .Where(t => t.ProjectId == projectId);
+
+    // Apply search filter
+    if (!string.IsNullOrWhiteSpace(search))
+    {
+      var searchTerm = search.ToLower();
+      query = query.Where(t => t.Title.ToLower().Contains(searchTerm) || 
+                               (t.Description != null && t.Description.ToLower().Contains(searchTerm)));
+    }
+
+    // Apply status filter
+    if (status.HasValue)
+    {
+      query = query.Where(t => t.Status == status.Value);
+    }
+
+    var total = await query.CountAsync(cancellationToken);
+
+    var items = await query
+      .OrderBy(t => t.Status)
+      .ThenBy(t => t.Position)
+      .Skip((pageNumber - 1) * pageSize)
+      .Take(pageSize)
+      .ToListAsync(cancellationToken);
+
+    return (items, total);
+  }
+
+  /// <summary>
   /// Gets a task by ID.
   /// </summary>
   public async Task<Task?> GetAsync(Guid id, CancellationToken cancellationToken = default)

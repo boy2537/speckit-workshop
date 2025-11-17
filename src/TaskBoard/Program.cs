@@ -5,8 +5,10 @@ using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using OpenTelemetry.Metrics;
 using TaskBoard.Components;
+using Prometheus;
 using TaskBoard.Data;
 using TaskBoard.Hubs;
+using TaskBoard.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -76,6 +78,9 @@ if (!app.Environment.IsDevelopment())
   app.UseHsts();
 }
 
+// Add custom middleware for error handling and request logging
+app.UseMiddleware<ErrorHandlingMiddleware>();
+
 app.UseSerilogRequestLogging();
 app.UseHttpsRedirection();
 
@@ -92,7 +97,9 @@ app.MapRazorComponents<App>()
 // Map SignalR hubs
 app.MapHub<BoardHub>("/hubs/board");
 
-// Expose Prometheus metrics endpoint (OpenTelemetryPrometheus)
-app.MapPrometheusScrapingEndpoint();
+// Expose Prometheus metrics via prometheus-net (adds /metrics)
+// If you prefer OpenTelemetry Prometheus exporter, replace this with
+// the exporter wiring and the appropriate Map call.
+app.MapMetrics();
 
 app.Run();

@@ -1,0 +1,241 @@
+@page "/board/{ProjectId:guid}"
+@using TaskBoard.Data.Entities
+@using TaskBoard.Services
+@using TaskBoard.DTOs
+@inject ProjectService ProjectService
+@inject TaskService TaskService
+@inject NavigationManager NavigationManager
+
+<div class="board-container">
+    @if (project is null)
+    {
+        <p>Loading project...</p>
+    }
+    else
+    {
+        <div class="board-header">
+            <h1>@project.Name</h1>
+            <a href="/projects" class="btn btn-secondary">Back to Projects</a>
+        </div>
+
+        <div class="board">
+            <div class="board-column" data-status="To Do">
+                <h2>To Do</h2>
+                <div class="task-list">
+                    @foreach (var task in GetTasksByStatus("To Do"))
+                    {
+                        <div class="task-card" data-task-id="@task.Id">
+                            <h3>@task.Title</h3>
+                            @if (!string.IsNullOrEmpty(task.Description))
+                            {
+                                <p>@task.Description</p>
+                            }
+                            @if (!string.IsNullOrEmpty(task.AssignedToId))
+                            {
+                                <span class="assigned">Assigned to: @task.AssignedToId</span>
+                            }
+                            <small>Created: @task.CreatedAt:g</small>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="board-column" data-status="In Progress">
+                <h2>In Progress</h2>
+                <div class="task-list">
+                    @foreach (var task in GetTasksByStatus("In Progress"))
+                    {
+                        <div class="task-card" data-task-id="@task.Id">
+                            <h3>@task.Title</h3>
+                            @if (!string.IsNullOrEmpty(task.Description))
+                            {
+                                <p>@task.Description</p>
+                            }
+                            @if (!string.IsNullOrEmpty(task.AssignedToId))
+                            {
+                                <span class="assigned">Assigned to: @task.AssignedToId</span>
+                            }
+                            <small>Created: @task.CreatedAt:g</small>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="board-column" data-status="Done">
+                <h2>Done</h2>
+                <div class="task-list">
+                    @foreach (var task in GetTasksByStatus("Done"))
+                    {
+                        <div class="task-card" data-task-id="@task.Id">
+                            <h3>@task.Title</h3>
+                            @if (!string.IsNullOrEmpty(task.Description))
+                            {
+                                <p>@task.Description</p>
+                            }
+                            @if (!string.IsNullOrEmpty(task.AssignedToId))
+                            {
+                                <span class="assigned">Assigned to: @task.AssignedToId</span>
+                            }
+                            <small>Created: @task.CreatedAt:g</small>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<style>
+    .board-container {
+        padding: 20px;
+        background-color: #f5f5f5;
+        min-height: 100vh;
+    }
+
+    .board-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        background-color: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .board {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 20px;
+    }
+
+    .board-column {
+        background-color: #fff;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        overflow: hidden;
+    }
+
+    .board-column h2 {
+        background-color: #f0f0f0;
+        padding: 15px;
+        margin: 0;
+        border-bottom: 2px solid #ddd;
+        font-size: 18px;
+    }
+
+    .task-list {
+        padding: 10px;
+        min-height: 200px;
+        background-color: #fafafa;
+        transition: background-color 0.2s ease;
+    }
+
+    .task-list.drag-over {
+        background-color: #e3f2fd;
+        border: 2px dashed #1976d2;
+    }
+
+    .task-card {
+        background-color: white;
+        border-left: 4px solid #1976d2;
+        padding: 12px;
+        margin-bottom: 10px;
+        border-radius: 4px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        cursor: grab;
+        user-select: none;
+        transition: all 0.2s ease;
+    }
+
+    .task-card:hover {
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+
+    .task-card.dragging {
+        opacity: 0.5;
+        cursor: grabbing;
+    }
+
+    .task-card h3 {
+        margin: 0 0 8px 0;
+        font-size: 16px;
+        color: #333;
+    }
+
+    .task-card p {
+        margin: 0 0 8px 0;
+        color: #666;
+        font-size: 14px;
+    }
+
+    .assigned {
+        display: block;
+        font-size: 12px;
+        color: #999;
+        margin-bottom: 4px;
+    }
+
+    .task-card small {
+        display: block;
+        color: #999;
+        font-size: 12px;
+    }
+
+    .btn {
+        padding: 8px 16px;
+        border-radius: 4px;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .btn-secondary {
+        background-color: #6c757d;
+        color: white;
+    }
+
+    .btn-secondary:hover {
+        background-color: #5a6268;
+    }
+</style>
+
+@code {
+    [Parameter]
+    public Guid ProjectId { get; set; }
+
+    private ProjectDto? project;
+    private List<TaskBoard.Data.Entities.Task>? tasks;
+
+    protected override async System.Threading.Tasks.Task OnInitializedAsync()
+    {
+        // Load project
+        project = await ProjectService.GetDtoAsync(ProjectId);
+
+        // Load tasks
+        tasks = (await TaskService.ListAsync(ProjectId)).ToList();
+    }
+
+    protected override async System.Threading.Tasks.Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // Load the board drag-and-drop script
+            await System.Threading.Tasks.Task.Delay(100); // Small delay to ensure DOM is ready
+        }
+    }
+
+    private List<TaskBoard.Data.Entities.Task> GetTasksByStatus(string status)
+    {
+        if (tasks is null) return new();
+
+        var taskStatus = status switch
+        {
+            "To Do" => TaskBoard.Data.Entities.TaskStatus.ToDo,
+            "In Progress" => TaskBoard.Data.Entities.TaskStatus.InProgress,
+            "Done" => TaskBoard.Data.Entities.TaskStatus.Done,
+            _ => TaskBoard.Data.Entities.TaskStatus.ToDo
+        };
+
+        return tasks.Where(t => t.Status == taskStatus).ToList();
+    }
+}

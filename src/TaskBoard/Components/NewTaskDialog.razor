@@ -1,0 +1,156 @@
+@using TaskBoard.Data.Entities
+@using TaskBoard.Services
+@inject TaskService TaskService
+@inject IJSRuntime JSRuntime
+
+<div class="modal" tabindex="-1" role="dialog" aria-labelledby="newTaskDialogTitle" aria-hidden="@(!IsVisible)" style="display: @(IsVisible ? "block" : "none"); background-color: rgba(0, 0, 0, 0.5);">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="newTaskDialogTitle">Create New Task</h5>
+                <button type="button" class="btn-close" aria-label="Close dialog" @onclick="() => Close()"><span aria-hidden="true"></span></button>
+            </div>
+            <div class="modal-body">
+                <form @onsubmit="CreateTask">
+                    <div class="mb-3">
+                        <label for="taskTitle" class="form-label">Title <span aria-label="required">*</span></label>
+                        <input type="text" class="form-control @(string.IsNullOrEmpty(TitleError) ? "" : "is-invalid")" id="taskTitle" @bind="Title" aria-required="true" aria-describedby="titleError" />
+                        @if (!string.IsNullOrEmpty(TitleError))
+                        {
+                            <div id="titleError" class="invalid-feedback">@TitleError</div>
+                        }
+                    </div>
+                    <div class="mb-3">
+                        <label for="taskDescription" class="form-label">Description</label>
+                        <textarea class="form-control" id="taskDescription" @bind="Description" aria-describedby="descriptionHelp"></textarea>
+                        <small id="descriptionHelp" class="form-text text-muted">Optional task description</small>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" @onclick="() => Close()" aria-label="Cancel and close dialog">Cancel</button>
+                <button type="button" class="btn btn-primary" @onclick="() => CreateTask()" aria-label="Create new task">Create</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public bool IsVisible { get; set; }
+    [Parameter]
+    public EventCallback<bool> IsVisibleChanged { get; set; }
+    [Parameter]
+    public Guid ProjectId { get; set; }
+
+    private string Title { get; set; } = string.Empty;
+    private string? Description { get; set; }
+    private string TitleError { get; set; } = string.Empty;
+
+    private async System.Threading.Tasks.Task CreateTask()
+    {
+        TitleError = string.Empty;
+        if (string.IsNullOrWhiteSpace(Title))
+        {
+            TitleError = "Title is required";
+            return;
+        }
+
+        try
+        {
+            await TaskService.CreateAsync(ProjectId, Title.Trim(), Description?.Trim(), CancellationToken.None);
+            await Close();
+            // Optionally, refresh the task list or trigger a SignalR update
+        }
+        catch (Exception ex)
+        {
+            // Handle errors
+            Console.Error.WriteLine(ex.Message);
+        }
+    }
+
+    private async System.Threading.Tasks.Task Close()
+    {
+        Title = string.Empty;
+        Description = null;
+        await IsVisibleChanged.InvokeAsync(false);
+    }
+}
+
+<style>
+    .modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+    }
+
+    .modal-dialog {
+        max-width: 800px;
+    }
+
+    .modal-content {
+        background-color: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-header {
+        padding: 15px;
+        border-bottom: 1px solid #dee2e6;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .modal-title {
+        font-size: 1.25rem;
+        font-weight: bold;
+    }
+
+    .modal-body {
+        padding: 20px;
+    }
+
+    .modal-footer {
+        padding: 15px;
+        border-top: 1px solid #dee2e6;
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+    }
+
+    .btn-close {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        cursor: pointer;
+        padding: 0;
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .btn-close:hover,
+    .btn-close:focus {
+        outline: 2px solid #0d6efd;
+        outline-offset: 2px;
+    }
+
+    .is-invalid {
+        border-color: #dc3545;
+    }
+
+    .invalid-feedback {
+        display: block;
+        color: #dc3545;
+        margin-top: 0.25rem;
+    }
+</style>

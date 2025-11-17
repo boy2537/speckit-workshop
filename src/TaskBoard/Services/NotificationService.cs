@@ -22,7 +22,7 @@ public class NotificationService
   /// <summary>
   /// Creates a notification for a user when a task is created.
   /// </summary>
-  public async Task NotifyTaskCreatedAsync(Guid taskId, string userId, CancellationToken cancellationToken = default)
+  public async global::System.Threading.Tasks.Task NotifyTaskCreatedAsync(Guid taskId, string userId, CancellationToken cancellationToken = default)
   {
     await CreateNotificationAsync(taskId, userId, NotificationEventType.TaskCreated, "A new task was created", cancellationToken);
   }
@@ -30,7 +30,7 @@ public class NotificationService
   /// <summary>
   /// Creates a notification for a user when a task is updated.
   /// </summary>
-  public async Task NotifyTaskUpdatedAsync(Guid taskId, string userId, CancellationToken cancellationToken = default)
+  public async global::System.Threading.Tasks.Task NotifyTaskUpdatedAsync(Guid taskId, string userId, CancellationToken cancellationToken = default)
   {
     await CreateNotificationAsync(taskId, userId, NotificationEventType.TaskUpdated, "A task was updated", cancellationToken);
   }
@@ -38,7 +38,7 @@ public class NotificationService
   /// <summary>
   /// Creates a notification for a user when a task's status changes.
   /// </summary>
-  public async Task NotifyTaskStatusChangedAsync(Guid taskId, string userId, string newStatus, CancellationToken cancellationToken = default)
+  public async global::System.Threading.Tasks.Task NotifyTaskStatusChangedAsync(Guid taskId, string userId, string newStatus, CancellationToken cancellationToken = default)
   {
     await CreateNotificationAsync(taskId, userId, NotificationEventType.TaskStatusChanged, $"Task status changed to {newStatus}", cancellationToken);
   }
@@ -46,7 +46,7 @@ public class NotificationService
   /// <summary>
   /// Creates a notification for a user when assigned to a task.
   /// </summary>
-  public async Task NotifyTaskAssignedAsync(Guid taskId, string userId, CancellationToken cancellationToken = default)
+  public async global::System.Threading.Tasks.Task NotifyTaskAssignedAsync(Guid taskId, string userId, CancellationToken cancellationToken = default)
   {
     await CreateNotificationAsync(taskId, userId, NotificationEventType.TaskAssigned, "You were assigned to a task", cancellationToken);
   }
@@ -54,7 +54,7 @@ public class NotificationService
   /// <summary>
   /// Gets unread notifications for a user.
   /// </summary>
-  public async Task<IEnumerable<Notification>> GetUnreadAsync(string userId, CancellationToken cancellationToken = default)
+  public async global::System.Threading.Tasks.Task<IEnumerable<Notification>> GetUnreadAsync(string userId, CancellationToken cancellationToken = default)
   {
     return await _context.Notifications
       .Where(n => n.UserId == userId && !n.Read)
@@ -65,7 +65,7 @@ public class NotificationService
   /// <summary>
   /// Marks a notification as read.
   /// </summary>
-  public async Task MarkAsReadAsync(Guid notificationId, CancellationToken cancellationToken = default)
+  public async global::System.Threading.Tasks.Task MarkAsReadAsync(Guid notificationId, CancellationToken cancellationToken = default)
   {
     var notification = await _context.Notifications.FirstOrDefaultAsync(n => n.Id == notificationId, cancellationToken);
     if (notification != null)
@@ -75,7 +75,7 @@ public class NotificationService
     }
   }
 
-  private async Task CreateNotificationAsync(
+  private async global::System.Threading.Tasks.Task CreateNotificationAsync(
     Guid taskId,
     string userId,
     NotificationEventType eventType,

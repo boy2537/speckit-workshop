@@ -48,9 +48,86 @@ dotnet test src/TaskBoard.Api.Tests/
 dotnet test
 ```
 
+## API Usage Examples
+
+### Create a Project
+
+```bash
+curl -X POST http://localhost:7001/api/projects \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "My Project",
+    "description": "A sample project"
+  }'
+```
+
+### List Projects
+
+```bash
+curl http://localhost:7001/api/projects
+```
+
+### Get a Project by ID
+
+```bash
+curl http://localhost:7001/api/projects/{id}
+```
+
+### Create a Task
+
+```bash
+curl -X POST http://localhost:7001/api/projects/{projectId}/tasks \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "My Task",
+    "description": "Task description",
+    "status": "ToDo"
+  }'
+```
+
+### List Tasks for a Project
+
+```bash
+curl http://localhost:7001/api/projects/{projectId}/tasks
+```
+
+### Update Task Status
+
+```bash
+curl -X PUT http://localhost:7001/api/tasks/{taskId} \
+  -H "Content-Type: application/json" \
+  -d '{
+    "status": "InProgress"
+  }'
+```
+
+### Get a Single Task
+
+```bash
+curl http://localhost:7001/api/tasks/{taskId}
+```
+
+## WebSocket Real-Time Updates
+
+Connect to the SignalR hub at `wss://localhost:7001/hubs/board` for real-time task updates:
+
+```javascript
+const connection = new signalR.HubConnectionBuilder()
+  .withUrl("https://localhost:7001/hubs/board")
+  .withAutomaticReconnect()
+  .build();
+
+connection.on("NotifyTaskStatusChanged", (projectId, taskId, newStatus) => {
+  console.log(`Task ${taskId} status changed to ${newStatus}`);
+});
+
+await connection.start();
+```
+
 ## Notes
 
 - The Postgres database is managed by Aspire; connection strings are configured automatically.
 - Real-time updates via SignalR are delivered to all connected browsers automatically.
 - Environment variables can override Aspire settings (e.g., `POSTGRES_PASSWORD`, `API_PORT`).
+- For detailed API documentation, see [OpenAPI Specification](contracts/openapi.yaml).
 

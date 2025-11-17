@@ -42,8 +42,16 @@ public class BoardHub : Hub
   /// <summary>
   /// Notifies all connected clients on a board that a task was deleted.
   /// </summary>
-  public async Task NotifyTaskDeleted(Guid projectId, Guid taskId)
+  public async System.Threading.Tasks.Task NotifyTaskDeleted(Guid projectId, Guid taskId)
   {
     await Clients.Group($"board_{projectId}").SendAsync("TaskDeleted", taskId);
+  }
+
+  /// <summary>
+  /// Notifies all connected clients on a board that a task status changed.
+  /// </summary>
+  public async System.Threading.Tasks.Task NotifyTaskStatusChanged(Guid projectId, Guid taskId, string newStatus)
+  {
+    await Clients.Group($"board_{projectId}").SendAsync("TaskStatusChanged", taskId, newStatus);
   }
 }

@@ -52,41 +52,28 @@ jobs:
         run: dotnet restore
 
       - name: Run unit tests
-        run: dotnet test --configuration Release --no-restore --logger trx --collect:"XPlat Code Coverage"
+        run: dotnet test --configuration Release --no-restore --logger trx --collect:"XPlat Code Coverage" --results-directory ./TestResults
 
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-results
-          path: "**/TestResults/**"
+          name: unit-test-results
+          path: ./TestResults/**/*.trx
+          retention-days: 30
 
       - name: Upload coverage reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coverage-reports
-          path: "**/coverage.cobertura.xml"
+          name: unit-coverage-reports
+          path: ./TestResults/**/coverage.cobertura.xml
+          retention-days: 30
 
   integration-tests:
     runs-on: ubuntu-latest
-    name: Integration Tests
+    name: Integration Tests (TestContainers)
     needs: build
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: taskboard_test
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-        ports:
-          - 5432:5432
-
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -96,14 +83,68 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore
 
-      - name: Run integration tests
+      - name: Run integration tests with TestContainers
+        run: dotnet test src/tests/integration/TaskBoard.Integration.Tests.csproj --configuration Release --no-restore --logger "trx;LogFileName=integration-tests.trx" --collect:"XPlat Code Coverage" --results-directory ./TestResults
         env:
-          DATABASE_URL: postgres://postgres:postgres@localhost:5432/taskboard_test
-        run: dotnet test --configuration Release --no-restore --filter "Integration" --logger trx
+          TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE: /var/run/docker.sock
+          TESTCONTAINERS_RYUK_DISABLED: "true"
 
       - name: Upload integration test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: integration-test-results
-          path: "**/TestResults/**"
+          path: ./TestResults/**/*.trx
+          retention-days: 30
+
+      - name: Upload integration coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-coverage-reports
+          path: ./TestResults/**/coverage.cobertura.xml
+          retention-days: 30
+
+  performance-tests:
+    runs-on: ubuntu-latest
+    name: Performance Smoke Tests
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Restore dependencies
+        run: dotnet restore
+
+      - name: Run performance smoke tests
+        run: dotnet test src/tests/perf/ --configuration Release --no-restore --logger "trx;LogFileName=perf-tests.trx" --results-directory ./TestResults
+        continue-on-error: true
+
+      - name: Upload performance test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-test-results
+          path: ./TestResults/**/*.trx
+          retention-days: 30
+
+  publish-test-report:
+    runs-on: ubuntu-latest
+    name: Publish Test Reports
+    if: always()
+    needs: [test, integration-tests, performance-tests]
+    steps:
+      - name: Download all test results
+        uses: actions/download-artifact@v4
+        with:
+          path: ./test-artifacts
+
+      - name: Publish test results to GitHub
+        uses: EnricoMi/publish-unit-test-result-action@v2
+        if: always()
+        with:
+          files: ./test-artifacts/**/*.trx
+          check_name: Test Results Summary
+          comment_mode: always
